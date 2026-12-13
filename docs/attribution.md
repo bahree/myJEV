@@ -1,6 +1,6 @@
 # Upstream methods and attribution
 
-Sources inspected on 2026-10-04. These are independent implementations, not a reproduction of TypeSafe's unpublished training recipe.
+The pinned sources in the first table informed the October experiments. Related work below describes other decision-model interfaces and readouts. TypeSafe's own training recipe remains unpublished.
 
 | Project | Pinned source | Architecture and objective |
 |---|---|---|
@@ -56,3 +56,11 @@ Cloudflare's [training description](https://blog.cloudflare.com/clef-decision-mo
 ## Decision 3.0 comparison
 
 The [vLLM Semantic Router team](https://huggingface.co/collections/vllm-sr/decision-30) publishes Decision 3.0 under Apache 2.0. The local comparison imports its pinned runtime from the downloaded package; no upstream implementation or weights are copied into this repository. The D3 runtime credits Perplexity AI for its noncausal attention-mask hook and server design. Our [comparison guide](decision3.md) records the 0.8B/4B model pins, the separate answer-code projection and entropy-based confidence definition. These external released systems have unmatched training exposure; their local evaluation does not extend the earlier myJEV training-method experiment.
+
+## Compare how the scores are read
+
+[NathanHB/open-jev at `c356aca`](https://github.com/NathanHB/open-jev/tree/c356aca4b06071d041430a521be90191608c2413) sends the same support ticket to four implementations. The decoder scores next-token logits, one encoder uses masked-token logits, a second encoder learns scores over option markers, and the contrastive model compares embeddings. The decoder shares a cached prefix and runs question branches, while the contrastive design caches option embeddings. These paths do different amounts of work as the number of questions grows.
+
+[Small Heads, Strong Decisions v5](https://arxiv.org/abs/2611.15592v5) compares five readouts with a shared backbone, training data, recipe, and seed. The [myJEV alias/Clef study](unsloth.md) controls training opportunities, while the prompt and the readout both change. Use our study to compare the two systems as configured.
+
+[Exa's live-context demo](https://demos.exa.ai/jev-web-context/how-it-works) holds the typed question fixed and changes the evidence in its state. It shows a different lever from changing the model or its readout. For the myJEV example, use the [0.8B CPU walkthrough](docker.md#08b-on-cpu) and change one fact in the input.

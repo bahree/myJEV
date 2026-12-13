@@ -26,7 +26,7 @@
       "mode": "100644"
     },
     "README.md": {
-      "sha256": "05635e19fea515416d5461eff079161b2c3a09438b6198c19dbd51e02bfc4de5",
+      "sha256": "7d18506079e567c18ec2a500c9b791f1f9869298ff184d9a62fc1570765f421a",
       "mode": "100644"
     },
     "assets/windows-cpu-inference.png": {
@@ -118,7 +118,7 @@
       "mode": "100644"
     },
     "docs/attribution.md": {
-      "sha256": "a66eea06f82b6add2ace7ec2d1e42a7639704b327e73dda4320d146da48cd656",
+      "sha256": "802799e80aef2d0afe96024d536eb4c8b6a6dad23059f53e41c275aaa351a021",
       "mode": "100644"
     },
     "docs/candidate-head.md": {
@@ -158,7 +158,7 @@
       "mode": "100644"
     },
     "docs/docker.md": {
-      "sha256": "ab94586b43873c6afcf40ff700ae2e2ec7021e5c182cbcc17d2ab874008b5702",
+      "sha256": "d3a7c7fc5280aa8bb6a21860c8a608afaba3c2c62a2cd0848bf651b1fe4ce2c5",
       "mode": "100644"
     },
     "docs/experiments.md": {
@@ -230,7 +230,7 @@
       "mode": "100644"
     },
     "docs/walkthrough.md": {
-      "sha256": "c4747b4e2d0fe551671fd9ba90254a0e2c1ec19f0337e4479e5e4aecaf14f1a5",
+      "sha256": "166c6c5a382bfacdad3aedba86e413aa347d847902382ee135b0da518b9f1946",
       "mode": "100644"
     },
     "examples/client.py": {

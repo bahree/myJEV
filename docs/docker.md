@@ -252,6 +252,15 @@ tutorial     0.9533
 
 The fifth response is wrong: the model approved the day-14 refund with about **98.82% confidence**, even though the rule says to deny it. The other six responses match the expected answers. These are authored examples for trying the interface; seven requests cannot establish accuracy or reliable confidence on new inputs. The [demo walkthrough](../results/demos-v1/report.md) includes the full requests and original GPU comparisons.
 
+### Change one fact in the refund request
+
+1. Copy line 4 of `demo-requests.jsonl` into a new file named `refund-day13.jsonl`. That single line is a complete JSON request. The instruction says to approve only when fewer than 14 full days have passed. Predict `approve`.
+2. Rerun the [CPU batch command](#cpu-batch) from `docker run` in Bash or `$responses = docker run` in PowerShell, without downloading the examples again. Set `--input /requests/refund-day13.jsonl --jsonl` and change the output filename everywhere from `demo-results.jsonl` to `refund-day13-results.jsonl`.
+3. Copy `refund-day13.jsonl` to `refund-day14.jsonl`. In `context` alone, change `13 full days` to `14 full days`. Keep the instruction, candidates, model and device fixed. Predict `deny`.
+4. Run the CPU command again with `/requests/refund-day14.jsonl` as the input and `refund-day14-results.jsonl` as the output. Compare `selected_id` and `confidence` in the two files.
+
+The [saved Linux CPU batch](../results/docker-reader-v1/cpu-batch-responses.jsonl) scored the equivalent inputs and returned `approve` at 0.988531 and `approve` at 0.988190. The [worked Brier example](walkthrough.md#change-one-fact-and-inspect-the-mistake) uses the saved values to score the two outcomes.
+
 ### NVIDIA batch
 
 This version uses **myJEV-4B**. Docker must be able to expose an NVIDIA GPU. If `--gpus all` fails before the container starts, use the CPU block above; the application cannot switch devices before it runs.

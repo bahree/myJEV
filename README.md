@@ -8,7 +8,7 @@ The inspiration is [Jev from TypeSafe AI](https://typesafe.ai/blog/introducing-s
 
 The project has two starting points: a small network trained from random weights and adaptations of pretrained Qwen language models. The experiments compare what they learn, how well confidence identifies mistakes, and what each model costs to serve. You can download the trained Qwen versions, inspect the saved outputs or rerun the code. TypeSafe’s underlying architecture remains undisclosed.
 
-**Try it:** start with [myJEV-4B on Hugging Face](https://huggingface.co/bahree/myJEV-4B) for the NVIDIA examples below, or the smaller 0.8B release for a slower CPU trial. The [Docker guide](docs/docker.md) has Windows PowerShell, Linux and macOS commands. Its container downloads the selected model and backbone from Hugging Face without a hosted endpoint or local Python installation. You can also inspect the [recorded demos](results/demos-v1/report.md) or run the [CPU calibration lab](docs/decision-lessons.md#run-a-small-calibration-lab-on-cpu).
+Start with the [0.8B CPU Docker command](#quick-start) to route one support ticket. Docker downloads the model files and runs them on your machine. The [Docker guide](docs/docker.md) also has a 4B NVIDIA example. To explore the results without downloading a model, read the [recorded demos](results/demos-v1/report.md) or try the [CPU calibration lab](docs/decision-lessons.md#run-a-small-calibration-lab-on-cpu).
 
 [Quick start](#quick-start) · [Learning route](#choose-a-learning-route) · [Documentation](docs/README.md) · [Measured results](#what-the-completed-comparison-found)
 
@@ -43,7 +43,7 @@ docker run --rm \
 
 </details>
 
-The command downloads the model, prints a decision and exits. The named volume keeps its downloads. The 0.8B CPU request was completed on Linux and, in my [PowerShell screenshot](docs/docker.md#try-one-request-without-starting-a-service), on Windows. Allow 8 GiB of memory for a starting CPU trial. Full Apple Silicon inference remains experimental.
+The command scores “I was charged twice.” The [saved Linux CPU response](results/docker-reader-v1/cpu-single-responses.jsonl) selected `billing` with confidence 0.9757. My [PowerShell screenshot](docs/docker.md#try-one-request-without-starting-a-service) records one Windows CPU run of the same request. The named volume keeps the downloaded files for later runs. Allow 8 GiB of memory for a starting CPU trial. Full Apple Silicon inference remains experimental.
 
 For the **4B NVIDIA model used in the recorded results below**, use the [GPU command](docs/docker.md#4b-on-nvidia-gpu). The current image accelerates only NVIDIA CUDA; it does not use Intel/AMD GPUs or laptop NPUs. A Docker `--gpus` failure occurs before model startup, so use the CPU command when GPU passthrough is unavailable. See [all platform instructions](docs/docker.md) for setup and limits.
 
@@ -116,11 +116,11 @@ Response:
 
 The model selected `billing` and reported about 98.34% confidence. The selection scores rank the supplied choices. Confidence estimates whether the chosen answer is correct. Here those numbers match because this release uses the selected score after **temperature calibration**, an adjustment fitted on separate examples. Other releases use a separate learned confidence calculation. The [hands-on guide](docs/walkthrough.md#2-follow-one-decision) works through that distinction.
 
-The [seven-example CPU walkthrough](docs/docker.md#cpu-batch) outlines the requests, gives the commands and shows saved output. Its 0.8B model approved a day-14 refund with confidence 0.9882 even though the rule required denial. For Python, [the batch example](docs/quickstart.md#try-more-requests) uses 4B on an NVIDIA GPU. The [original GPU report](results/demos-v1/report.md) retains both model sizes’ responses.
+In the [CPU refund exercise](docs/docker.md#change-one-fact-in-the-refund-request), change the elapsed time from 13 to 14 full days and predict the result before each run. The saved 0.8B CPU run approved both requests, including the day-14 request the rule says to deny. The [seven-example CPU walkthrough](docs/docker.md#cpu-batch) shows the rest of that run. The [Python batch example](docs/quickstart.md#try-more-requests) uses 4B on an NVIDIA GPU. The [original GPU report](results/demos-v1/report.md) retains both model sizes’ responses.
 
 ## Choose a learning route
 
-Start by scoring a request, then follow it through the network. From there you can train a model, evaluate its decisions or run a service. The [hands-on walkthrough](docs/walkthrough.md) connects those steps; the table lets you jump to a particular task. The accompanying [blog](https://blog.desigeek.com) explains the experiments in more detail.
+Start by scoring a request, then follow it through the network. From there you can train a model, evaluate its decisions or run a service. The [hands-on walkthrough](docs/walkthrough.md) connects those steps; the table lets you jump to a particular task.
 
 | I want to... | Read and run | What I will learn |
 |---|---|---|

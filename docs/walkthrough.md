@@ -4,7 +4,7 @@ Run a request, inspect the response, then follow the arithmetic that produced it
 
 ## 1. Install once, choose the amount of compute
 
-Start with the Docker commands for [one request](docker.md#try-one-request-without-starting-a-service) or [seven CPU examples with saved output](docker.md#score-your-own-files-or-the-seven-demos). To run the Python exercises below, use Python 3.12 on Linux and the [locked installation](quickstart.md#install-and-test). Reading the reports requires no installation. The arithmetic and calibration labs run on CPU without downloaded model weights. Released Qwen scoring was tested on 24 GB A30 GPUs; its first load downloads a separately pinned backbone. An adapter stores the learned update; inference also needs the pinned backbone.
+Start by [scoring one support ticket with the 0.8B CPU Docker command](docker.md#08b-on-cpu). The [seven-request CPU batch](docker.md#cpu-batch) uses the same model. To run the Python exercises below, use Python 3.12 on Linux and the [locked installation](quickstart.md#install-and-test). Reading the reports requires no installation. The arithmetic and calibration labs run on CPU without downloaded model weights. Released Qwen scoring was tested on 24 GB A30 GPUs; its first load downloads a separately pinned backbone. An adapter stores the learned update; inference also needs the pinned backbone.
 
 | Route | First executable step | What you learn |
 |---|---|---|
@@ -20,26 +20,26 @@ Use a new output folder for the calibration lab. It refuses to overwrite existin
 
 ## 2. Follow one decision
 
-Start with a customer saying, “I was charged twice.” In [the request file](../examples/request.json), `context` contains that text, `instructions` asks for the appropriate support route, and `candidates` supplies billing, technical support and other. Each candidate includes a description of what belongs there. The released 4B model returns:
+Start with a customer saying, “I was charged twice.” In [the request file](../examples/request.json), `context` contains that text, `instructions` asks for the appropriate support route, and `candidates` supplies billing, technical support and other. Each candidate includes a description of what belongs there. The recorded Linux 0.8B CPU run returned these fields:
 
 ```json
 {
   "selected_id": "billing",
   "selection_scores": {
-    "billing": 0.9834240078926086,
-    "technical": 0.005727097392082214,
-    "other": 0.01084891613572836
+    "billing": 0.975704550743103,
+    "technical": 0.0201332475990057,
+    "other": 0.004162244964390993
   },
-  "confidence": 0.9834240078926086,
+  "confidence": 0.975704550743103,
   "confidence_mode": "selection"
 }
 ```
 
-The selected route is `billing`. The selection scores rank the three supplied choices and sum to one. Confidence estimates whether the chosen answer is correct, here about 98.34%. The [complete saved response](../results/demos-v1/4b-responses.jsonl) also identifies the model files and calibration used to compute it.
+The selection scores across the three choices sum to one. The highest score, about 97.57%, belongs to `billing`. The [complete CPU response](../results/docker-reader-v1/cpu-single-responses.jsonl) identifies the model files and calibration used to compute it. The [separate 4B NVIDIA response](../results/docker-reader-v1/gpu-single-responses.jsonl) also selected `billing`, at about 98.34%.
 
 This release uses the selected option's score as its confidence after **temperature calibration**, an adjustment fitted on separate examples. That is why the two numbers match here. Other releases calculate confidence with a separate learned head. The fields describe different things even when their values happen to be equal.
 
-For candidate logits `z` and positive temperature `T`, selection probabilities are `softmax(z/T)`. The largest value selects a candidate. Changing a positive scalar temperature preserves the winner but changes probability sharpness. The RL artifact instead assigns probabilities to 21 possible confidence values for each candidate. It reports their probability-weighted average for the selected answer. The [architecture guide](architecture.md#confidence-has-its-own-meaning) works through that calculation.
+[Prompt rendering](../src/myjev/prompt.py#L22) associates each candidate description with a short label that occupies one token, called an alias. The prompt contains the aliases and descriptions. The [model](../src/myjev/model.py#L24) runs Qwen once and takes the dot product of its final hidden state with each alias's output vector. These scores are the logits. The [response code](../src/myjev/inference.py#L123) divides the logits by a positive temperature and applies softmax to get probabilities, then maps the highest-scoring alias to the original candidate ID. Positive temperature scaling changes the probabilities and preserves their order. The RL artifact assigns probabilities to 21 possible confidence values for each candidate and reports their probability-weighted average for the selected answer. The [architecture guide](architecture.md#confidence-has-its-own-meaning) works through that calculation.
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 230}}}%%
@@ -61,26 +61,20 @@ flowchart TB
   I --> D
 ```
 
-The [CPU batch walkthrough](docker.md#score-your-own-files-or-the-seven-demos) gives the seven requests, expected answers, commands and output. In that 0.8B CPU run, the model approved the day-14 refund with confidence 0.9882 even though the rule required denial. The [original GPU comparison](../results/demos-v1/report.md#recorded-answers) records the same mistake at confidence 0.9892. Those values come from separate runs.
+### Change one fact and inspect the mistake
 
-Those seven requests were written to illustrate the interface. They use one loaded model with different instructions and choices. The short tutorial example is separate from the [archive evaluation](datasets/blog-archive.md), which uses actual blog posts.
+Use the [CPU refund exercise](docker.md#change-one-fact-in-the-refund-request) to score a day-13 request and then change only its `context` to day 14. The rule allows refunds before day 14, so we expect `approve` and then `deny`. Here are the [saved Linux 0.8B CPU results](../results/docker-reader-v1/cpu-batch-responses.jsonl) for that pair.
 
-To try a changed refund rule:
+| Full days since purchase | Expected | Selected | Confidence | Correctness |
+|---|---|---|---:|---:|
+| 13 | `approve` | `approve` | 0.988531 | 1 |
+| 14 | `deny` | `approve` | 0.988190 | 0 |
 
-1. Open `examples/demo-requests.jsonl`. Copy its two refund requests into a new file named `refund-30-days.jsonl`, keeping one complete JSON request per line.
-2. In both requests, change `instructions` to: “Approve a refund only if fewer than 30 full days have passed since purchase. On day 30 or later, deny it. Apply this policy exactly.”
-3. Set the first request's `context` to “The refund request was made 29 full days after purchase.” Set the second to the same sentence with 30 instead of 29. Keep the candidates unchanged.
-4. Write down the expected decisions before running: `approve` at day 29 and `deny` at day 30.
+Brier loss squares the difference between confidence and correctness. Averaging the two cases gives `((0.988531 - 1)**2 + 0.988190**2) / 2`, about 0.488325. The confident day-14 mistake contributes the larger error. This pair illustrates how the score penalizes a confident mistake. Measuring calibration requires checking many labelled decisions. A different positive temperature can change the reported confidence. The order of the logits stays fixed, so `approve` still has the largest probability.
 
-Run the two requests and save the responses:
+In the [4B NVIDIA run](../results/docker-reader-v1/gpu-batch-responses.jsonl), the same day-14 input returned `deny`. The [original GPU comparison](../results/demos-v1/report.md#recorded-answers) also records an 0.8B error at confidence 0.9892. Comparing the 0.8B CPU run with the 4B NVIDIA run changes both model size and device. The [seven authored examples](docker.md#cpu-batch) exercise the interface. The [archive evaluation](datasets/blog-archive.md) uses actual blog posts.
 
-```bash
-myjev score --artifact bahree/myJEV-4B \
-  --revision 38f7cca5a8530483309f576b0c3dd1756bc27c33 \
-  --jsonl --input refund-30-days.jsonl > refund-30-results.jsonl
-```
-
-Compare each `selected_id` with the expected answer, then inspect its `confidence`. Keep the request file and complete responses together, including any wrong answers. These are instructions for your own experiment; the recorded day-13/day-14 results above used the original rule.
+Once you have the pair, try [changing the refund rule itself](docker.md#change-the-refund-rule).
 
 See [architecture](architecture.md) for the network computation and [contract tests](../tests/test_contract.py) for the checks on request and response structure.
 
